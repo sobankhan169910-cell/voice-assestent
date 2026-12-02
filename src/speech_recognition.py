@@ -1,6 +1,14 @@
 import threading
+from typing import TYPE_CHECKING
 
-import sounddevice as sd
+if TYPE_CHECKING:
+    import sounddevice as sd
+else:
+    try:
+        import sounddevice as sd
+    except ImportError:
+        sd = None
+
 import speech_recognition as sr
 
 from src.text_formatter import ensure_urdu_script, format_urdu_text
@@ -30,6 +38,11 @@ class UrduSpeechRecognizer:
         return self._stream is not None
 
     def start_recording(self) -> None:
+        if sd is None:
+            raise MicrophoneError(
+                "Microphone recording is unavailable because the optional "
+                "'sounddevice' package is not installed."
+            )
         if self._stream is not None:
             raise MicrophoneError("A recording is already in progress.")
 
