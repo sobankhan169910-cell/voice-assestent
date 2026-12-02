@@ -1,0 +1,300 @@
+:root {
+  color-scheme: dark;
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Segoe UI", sans-serif;
+  background: #101821;
+  color: #f3f5f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at 50% -18%, #263c4b 0, transparent 53%),
+    #101821;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.app {
+  width: min(100%, 520px);
+  min-height: calc(100vh - 44px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 8px 2px 4px;
+}
+
+.brand-icon {
+  flex: 0 0 44px;
+  border-radius: 14px;
+}
+
+.eyebrow,
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.eyebrow {
+  color: #8edbcf;
+  font-size: 14px;
+}
+
+h1 {
+  margin-top: 2px;
+  font-size: clamp(22px, 6vw, 29px);
+  font-weight: 650;
+  line-height: 1.65;
+}
+
+.panel,
+.text-panel {
+  border: 1px solid #293744;
+  border-radius: 18px;
+  background: rgb(25 36 47 / 94%);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 15%);
+}
+
+.panel {
+  padding: 16px;
+}
+
+.panel label {
+  display: block;
+  margin-bottom: 8px;
+  color: #dfe6ed;
+  font-size: 15px;
+}
+
+.panel input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #405363;
+  border-radius: 11px;
+  outline: none;
+  background: #111a24;
+  color: #f3f5f8;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 16px;
+}
+
+.panel input:focus,
+textarea:focus {
+  border-color: #79cfc1;
+  box-shadow: 0 0 0 3px rgb(121 207 193 / 15%);
+}
+
+.hint {
+  margin-top: 7px;
+  color: #9eacb8;
+  font-size: 12px;
+}
+
+.recorder {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0 2px;
+}
+
+.record-button {
+  width: min(100%, 310px);
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border: 1px solid #93e8da;
+  border-radius: 17px;
+  background: #71cbbd;
+  color: #10211f;
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgb(75 176 163 / 20%);
+  cursor: pointer;
+}
+
+.record-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.record-button:disabled {
+  border-color: #47545f;
+  background: #37434d;
+  color: #9ea9b2;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.record-button.recording {
+  border-color: #ffabb0;
+  background: #d66b72;
+  color: #261316;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.record-button.busy {
+  border-color: #d4bd80;
+  background: #887448;
+  color: #fff8df;
+  animation: none;
+}
+
+#record-icon {
+  font-family: "Segoe UI Emoji", sans-serif;
+  font-size: 22px;
+}
+
+.status {
+  min-height: 25px;
+  color: #adbbc6;
+  font-size: 14px;
+  text-align: center;
+}
+
+.status.error {
+  color: #ff9a9f;
+}
+
+.text-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.text-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.count {
+  color: #94a4b1;
+  font-size: 12px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 185px;
+  flex: 1;
+  resize: vertical;
+  padding: 14px;
+  border: 1px solid #344655;
+  border-radius: 13px;
+  outline: none;
+  background: #111a24;
+  color: #f3f5f8;
+  font-size: 18px;
+  line-height: 2;
+  text-align: right;
+}
+
+textarea::placeholder {
+  color: #71818e;
+}
+
+.copy-button,
+.install-button {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid #405363;
+  border-radius: 12px;
+  background: #243543;
+  color: #f3f5f8;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.copy-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.copy-button:not(:disabled):active,
+.install-button:active {
+  background: #304757;
+}
+
+.install-button {
+  border-color: #518d83;
+  background: #1d3836;
+  color: #b6f1e7;
+}
+
+.install-button[hidden] {
+  display: none;
+}
+
+footer {
+  padding: 0 8px;
+  color: #8998a4;
+  font-size: 12px;
+  line-height: 1.9;
+  text-align: center;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgb(214 107 114 / 12%);
+  }
+}
+
+@media (min-width: 700px) {
+  body {
+    padding-top: 34px;
+  }
+
+  .app {
+    min-height: calc(100vh - 68px);
+    gap: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

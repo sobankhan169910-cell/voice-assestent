@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111a24">
+  <meta name="description" content="اردو آواز کو تحریر میں بدلیں۔">
+  <title>اردو وائس ٹائپنگ</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <img class="brand-icon" src="/icons/icon.svg" alt="" width="44" height="44">
+      <div>
+        <p class="eyebrow">اردو آواز سے تحریر</p>
+        <h1>اردو وائس ٹائپنگ</h1>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="token-heading">
+      <label id="token-heading" for="api-token">محفوظ رسائی ٹوکن</label>
+      <input
+        id="api-token"
+        type="password"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="سرور کا ٹوکن درج کریں"
+        dir="ltr"
+      >
+      <p class="hint">ٹوکن صرف اس براؤزر سیشن میں رکھا جاتا ہے۔</p>
+    </section>
+
+    <section class="recorder" aria-label="اردو ریکارڈنگ">
+      <button id="record-button" class="record-button" type="button" aria-pressed="false" disabled>
+        <span id="record-icon" aria-hidden="true">🎙</span>
+        <span id="record-label">ریکارڈنگ شروع کریں</span>
+      </button>
+      <p id="status" class="status" role="status" aria-live="polite">پہلے رسائی ٹوکن درج کریں۔</p>
+    </section>
+
+    <section class="text-panel" aria-labelledby="text-heading">
+      <div class="text-heading-row">
+        <h2 id="text-heading">آپ کا متن</h2>
+        <span id="character-count" class="count">۰ حروف</span>
+      </div>
+      <textarea
+        id="transcription"
+        lang="ur"
+        dir="rtl"
+        placeholder="آپ کی اردو تحریر یہاں ظاہر ہوگی…"
+        spellcheck="true"
+        aria-label="قابلِ ترمیم اردو متن"
+      ></textarea>
+      <button id="copy-button" class="copy-button" type="button" disabled>
+        متن نقل کریں
+      </button>
+    </section>
+
+    <button id="install-button" class="install-button" type="button" hidden>
+      ہوم اسکرین پر انسٹال کریں
+    </button>
+
+    <footer>
+      آواز کی شناخت کے لیے انٹرنیٹ درکار ہے؛ ریکارڈنگ سرور کو بھیجی جاتی ہے۔
+    </footer>
+  </main>
+</body>
+</html>

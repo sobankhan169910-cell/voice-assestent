@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "اردو وائس ٹائپنگ",
+  "short_name": "اردو ٹائپنگ",
+  "description": "اردو آواز کو تحریر میں بدلیں۔",
+  "lang": "ur",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101821",
+  "theme_color": "#111a24",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
