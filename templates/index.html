@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111a24">
+  <meta name="description" content="اردو آواز کو تحریر میں بدلیں۔">
+  <title>اردو وائس ٹائپنگ</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <img class="brand-icon" src="{{ url_for('static', filename='icons/icon.svg') }}" alt="" width="44" height="44">
+      <div>
+        <p class="eyebrow">اردو آواز سے تحریر</p>
+        <h1>اردو وائس ٹائپنگ</h1>
+      </div>
+    </header>
+
+    <section class="recorder" aria-label="اردو ریکارڈنگ">
+      <button id="mic-toggle" class="record-button" type="button" aria-pressed="false">
+        <span id="mic-icon" aria-hidden="true">🎙</span>
+        <span id="mic-label">Mic On</span>
+      </button>
+      <p id="status" class="status" role="status" aria-live="polite">مائیکروفون شروع کرنے کے لیے بٹن دبائیں۔</p>
+    </section>
+
+    <section class="text-panel" aria-labelledby="text-heading">
+      <div class="text-heading-row">
+        <h2 id="text-heading">آپ کا متن</h2>
+        <span id="character-count" class="count">۰ حروف</span>
+      </div>
+      <textarea
+        id="transcription"
+        lang="ur"
+        dir="rtl"
+        placeholder="آپ کی اردو تحریر یہاں ظاہر ہوگی…"
+        spellcheck="true"
+        aria-label="قابلِ ترمیم اردو متن"
+      ></textarea>
+      <div class="text-actions">
+        <button id="copy-button" class="copy-button" type="button" disabled>Copy Text</button>
+        <button id="clear-button" class="clear-button" type="button">Clear Text</button>
+      </div>
+    </section>
+
+    <button id="install-button" class="install-button" type="button" hidden>
+      ہوم اسکرین پر انسٹال کریں
+    </button>
+
+    <footer>
+      تقریر کی شناخت براؤزر کے ذریعے ہوتی ہے۔ انٹرنیٹ اور مائیکروفون کی اجازت درکار ہو سکتی ہے۔
+    </footer>
+  </main>
+</body>
+</html>

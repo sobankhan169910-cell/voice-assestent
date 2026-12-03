@@ -1,0 +1,7 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/android_app/.buildozer/
+/android_app/bin/

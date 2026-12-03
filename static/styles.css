@@ -76,7 +76,6 @@ h1 {
   line-height: 1.65;
 }
 
-.panel,
 .text-panel {
   border: 1px solid #293744;
   border-radius: 18px;
@@ -84,40 +83,9 @@ h1 {
   box-shadow: 0 14px 36px rgb(0 0 0 / 15%);
 }
 
-.panel {
-  padding: 16px;
-}
-
-.panel label {
-  display: block;
-  margin-bottom: 8px;
-  color: #dfe6ed;
-  font-size: 15px;
-}
-
-.panel input {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 1px solid #405363;
-  border-radius: 11px;
-  outline: none;
-  background: #111a24;
-  color: #f3f5f8;
-  font-family: "Segoe UI", sans-serif;
-  font-size: 16px;
-}
-
-.panel input:focus,
 textarea:focus {
   border-color: #79cfc1;
   box-shadow: 0 0 0 3px rgb(121 207 193 / 15%);
-}
-
-.hint {
-  margin-top: 7px;
-  color: #9eacb8;
-  font-size: 12px;
 }
 
 .recorder {
@@ -171,7 +139,7 @@ textarea:focus {
   animation: none;
 }
 
-#record-icon {
+#mic-icon {
   font-family: "Segoe UI Emoji", sans-serif;
   font-size: 22px;
 }
@@ -232,7 +200,13 @@ textarea::placeholder {
   color: #71818e;
 }
 
+.text-actions {
+  display: flex;
+  gap: 10px;
+}
+
 .copy-button,
+.clear-button,
 .install-button {
   min-height: 48px;
   padding: 10px 16px;
@@ -244,12 +218,18 @@ textarea::placeholder {
   cursor: pointer;
 }
 
+.copy-button,
+.clear-button {
+  flex: 1;
+}
+
 .copy-button:disabled {
   opacity: 0.48;
   cursor: not-allowed;
 }
 
 .copy-button:not(:disabled):active,
+.clear-button:active,
 .install-button:active {
   background: #304757;
 }
