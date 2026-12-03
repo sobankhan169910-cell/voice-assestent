@@ -2,8 +2,7 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
-from app import app
-from command_nlu import TrainingDataError
+from app import TrainingDataError, app
 from speech_output import SpeechOutputError
 
 
@@ -172,6 +171,25 @@ class FlaskPwaTests(unittest.TestCase):
             response.get_json()["error"],
             "Training workbook is unavailable.",
         )
+
+    def test_command_api_reports_missing_classifier_dependencies(self):
+        original_import = __import__
+
+        def import_without_classifier(name, *args, **kwargs):
+            if name == "command_nlu":
+                raise ModuleNotFoundError("No module named 'sklearn'")
+            return original_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=import_without_classifier):
+            home_response = self.client.get("/")
+            response = self.client.post(
+                "/api/command",
+                json={"command": "Search YouTube for naat"},
+            )
+
+        self.assertEqual(home_response.status_code, 200)
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("openpyxl and scikit-learn", response.get_json()["error"])
 
     def test_command_api_rejects_empty_or_invalid_payloads(self):
         invalid_json = self.client.post(

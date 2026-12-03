@@ -12,6 +12,11 @@ the nine trained intents through one registry. `gTTS` turns the result status
 into English MP3 audio for the browser; it requires internet access and sends
 that status text to Google's speech service.
 
+The requirements file intentionally contains only Flask, gTTS, and requests.
+The app remains available without the optional classifier packages, but
+command processing returns an explicit error until `openpyxl` and
+`scikit-learn` are installed separately.
+
 ## Run locally
 
 Use Python 3.10 or later:

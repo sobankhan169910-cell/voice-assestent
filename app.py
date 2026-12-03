@@ -4,11 +4,32 @@ from flask import Flask, jsonify, render_template, request, send_from_directory
 
 from action_router import route_action
 from command_language import is_supported_command_script
-from command_nlu import TrainingDataError, get_command_processor
 from speech_output import SpeechOutputError, create_speech_audio
 
 
 app = Flask(__name__)
+
+
+class TrainingDataError(Exception):
+    """The local classifier or its training data is unavailable."""
+
+
+def get_command_processor():
+    try:
+        from command_nlu import (
+            TrainingDataError as ClassifierTrainingDataError,
+            get_command_processor as load_command_processor,
+        )
+    except (ImportError, OSError) as error:
+        raise TrainingDataError(
+            "The classifier needs openpyxl and scikit-learn; install them "
+            "separately to enable command processing."
+        ) from error
+
+    try:
+        return load_command_processor()
+    except ClassifierTrainingDataError as error:
+        raise TrainingDataError(str(error)) from error
 
 
 @app.get("/")

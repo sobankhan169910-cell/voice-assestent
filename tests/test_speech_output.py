@@ -24,6 +24,11 @@ class SpeechOutputTests(unittest.TestCase):
             with self.assertRaisesRegex(SpeechOutputError, "could not create audio"):
                 create_speech_audio("A spoken response.")
 
+    def test_reports_when_gtts_is_not_installed(self):
+        with patch("speech_output.gTTS", None):
+            with self.assertRaisesRegex(SpeechOutputError, "gTTS is not installed"):
+                create_speech_audio("A spoken response.")
+
 
 if __name__ == "__main__":
     unittest.main()
