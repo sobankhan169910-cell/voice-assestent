@@ -1,4 +1,4 @@
-const CACHE_NAME = "urdu-voice-typing-v3";
+const CACHE_NAME = "voice-command-console-v16";
 const APP_ASSETS = [
   "/",
   "/static/styles.css",

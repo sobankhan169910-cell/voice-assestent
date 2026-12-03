@@ -1,14 +1,16 @@
-# Urdu Voice Typing
+# NOVA AI Voice Commands
 
-A lightweight Flask web app and installable Progressive Web App (PWA) for Urdu
-speech-to-text. It uses the browser's Web Speech API with the `ur-PK` language
-setting, so the Flask server does not record, upload, or store audio.
+This Flask Progressive Web App classifies voice and typed commands locally
+using a custom intent model and entity tagger trained from an Excel workbook.
+It does not call an external language-model API. English and Roman Urdu in
+Latin script are supported; Arabic-script commands are rejected.
 
-Speech recognition availability varies by browser. Current Chrome and Edge
-desktop/mobile browsers are the recommended options. If the browser does not
-support Web Speech API, the app leaves the text editor, Copy Text, and Clear
-Text available and displays a compatibility message. Recognition may require
-an internet connection and browser-provider audio processing.
+The browser sends finalized voice transcripts and typed commands to
+`POST /api/command`. The Flask process predicts an intent, target device,
+entities, and whether confirmation is required. `action_router.py` dispatches
+the nine trained intents through one registry. `gTTS` turns the result status
+into English MP3 audio for the browser; it requires internet access and sends
+that status text to Google's speech service.
 
 ## Run locally
 
@@ -21,109 +23,121 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open <http://127.0.0.1:5000>. On macOS/Linux, create and activate the
-environment with `python3 -m venv .venv` and `source .venv/bin/activate`.
-Microphone and service-worker features require a secure context: `localhost`
-is accepted for local development; deployed sites must use HTTPS.
+By default, the app loads:
 
-## Push the project to GitHub
-
-Create an empty GitHub repository, then from this project directory run:
-
-```bash
-git add -A
-git commit -m "Refactor to Flask PWA"
-git branch -M main
-git push -u origin main
+```text
+%USERPROFILE%\Downloads\personal_agent_training_data (3).xlsx
 ```
 
-If this local project does not already have the GitHub repository as its
-`origin`, add it first:
+To use another workbook, set `COMMAND_DATASET_PATH` before starting Flask:
 
-```bash
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
+```powershell
+$env:COMMAND_DATASET_PATH = "C:\path\to\commands.xlsx"
+python app.py
 ```
 
-GitHub stores the source code; GitHub Pages cannot run a Flask application.
-Use PythonAnywhere (or another Python WSGI host) to serve the web app.
+The workbook must contain `utterance`, `intent`, `entities`, `target_device`,
+and `requires_confirmation` columns. Entity annotations use
+`entity_name:value|entity_name:value`, for example
+`contact:Alex|message:running late`. The app trains models from the workbook
+when the first command arrives and keeps them in memory until Flask restarts.
+The workbook is intentionally not copied into the repository.
 
-## Deploy on PythonAnywhere
+Intent, target-device, and confirmation prediction use character n-gram
+TF-IDF features with local logistic-regression classifiers. Entity spans train
+a BIO token tagger; entity-annotated utterance patterns provide an additional
+local extraction path for new names, files, and search phrases.
 
-1. Push the project to GitHub as above.
-2. In a PythonAnywhere **Bash console**, clone the repository and create a
-   virtual environment. Replace the URL and Python version with your own:
+gTTS requires an internet connection. If audio synthesis is unavailable, the
+command result still appears as text with a voice-output warning. Browser
+playback can also be blocked by autoplay policy; use the audio controls.
 
-   ```bash
-   cd ~
-   git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git voice-assistant
-   cd ~/voice-assistant
-   mkvirtualenv --python=/usr/bin/python3.11 voice-assistant
-   pip install -r requirements.txt
-   ```
+Open <http://127.0.0.1:5000>. Microphone and service-worker features require a
+secure context: `localhost` is accepted for local development; deployed sites
+must use HTTPS. Speech recognition availability and language behavior vary by
+browser and may require internet access.
 
-   If you already cloned the repository, use `git pull` inside its directory.
-3. Open the **Web** tab and create a **Manual configuration** web app using
-   the same Python version as the virtual environment.
-4. In the Web tab, set **Source code** to
-   `/home/YOUR-USERNAME/voice-assistant` and **Virtualenv** to
-   `/home/YOUR-USERNAME/.virtualenvs/voice-assistant`.
-5. Open the WSGI configuration file linked on the Web tab, replace its
-   contents with the following, and update the username/project path:
+## Local command behavior
 
-   ```python
-   import os
-   import sys
+The workbook trains intent classes such as `search_file`, `open_app`,
+`manage_file`, `send_whatsapp`, `play_youtube`, `close_app`,
+`system_control`, `mobile_control`, and `greeting_status`. The API returns the
+predicted intent, extracted entities, target device, confidence, and
+confirmation flag. YouTube search and WhatsApp helper URLs are generated when
+their required entities are present.
 
-   project_path = "/home/YOUR-USERNAME/voice-assistant"
-   if project_path not in sys.path:
-       sys.path.insert(0, project_path)
+YouTube open/search commands automatically navigate to the matching YouTube
+page. WhatsApp message links remain confirmation-based. The PC and Android
+executors for app, file, system, and device actions are not configured yet;
+those actions return an explicit status instead of running a guessed command.
 
-   from app import app as application
-   ```
+## Deploy
 
-   The included `wsgi.py` provides the equivalent entry point when the host
-   configuration is set to use it.
-6. In the Web tab's **Static files** section, add the URL `/static/` and map it
-   to `/home/YOUR-USERNAME/voice-assistant/static`.
-7. Click **Reload**, then open the HTTPS URL shown in the Web tab.
+GitHub Pages cannot run a Flask application. Use PythonAnywhere or another
+Python WSGI host. Deploy the application code and install the dependencies
+from `requirements.txt`. Keep the training workbook outside the repository,
+copy it to the host through your own trusted method, and set
+`COMMAND_DATASET_PATH` to its path in the web app environment. Reload the
+Flask application after changing the workbook or environment variable.
 
-To deploy later updates, pull the changes in the Bash console and reload the
-web app:
+For PythonAnywhere, use a Bash console to install the project:
 
 ```bash
+cd ~
+git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git voice-assistant
 cd ~/voice-assistant
-git pull
+mkvirtualenv --python=/usr/bin/python3.11 voice-assistant
 pip install -r requirements.txt
 ```
+
+Set `COMMAND_DATASET_PATH` in the web app environment to the workbook path.
+In the Web tab, configure the source directory and virtual environment, then
+use a WSGI entry point like:
+
+```python
+import os
+import sys
+
+project_path = "/home/YOUR-USERNAME/voice-assistant"
+if project_path not in sys.path:
+    sys.path.insert(0, project_path)
+
+from app import app as application
+```
+
+PythonAnywhere or another host needs internet access for gTTS; otherwise text
+processing continues and the console reports that voice output is unavailable.
 
 ## PWA use and limitations
 
 Open the HTTPS site in a supported browser and grant microphone access when
-prompted. Tap **Mic On** to begin listening; **Mic Off** stops it. Edit the
-Urdu transcript, then use **Copy Text** or **Clear Text**. Use the browser's
-install prompt or its **Install app / Add to Home screen** menu where
-available.
+prompted. Tap **Start listening** to speak a command, or type English or Roman
+Urdu in the command field and press **Send**. Both methods use the same local
+classifier and show the parsed intent and entities.
 
-The service worker caches the app shell for offline reopening. Speech
-recognition itself needs a supported browser and may need network access. The
-PWA microphone only works while the browser/PWA is open; it cannot overlay
-other apps.
+The PWA microphone works only while the browser/PWA is open; it cannot overlay
+other apps. The service worker caches the app shell for offline reopening, but
+command classification requires the Flask server and configured workbook.
 
 ## Project layout
 
-- `app.py` — Flask application and routes.
-- `wsgi.py` — PythonAnywhere-compatible WSGI entry point.
-- `templates/index.html` — Urdu user interface.
-- `static/app.js` — browser speech recognition, transcript, and PWA controls.
-- `static/manifest.json` and `static/service-worker.js` — PWA installation
-  metadata and offline app-shell caching.
-- `requirements.txt` — Flask runtime dependency.
+- `app.py` — Flask API and PWA routes.
+- `command_language.py` — supported-script checks and text normalization.
+- `command_nlu.py` — Excel loading, local intent/device/confirmation models,
+  entity training, and structured classification results.
+- `action_router.py` — registry connecting each trained intent to its handler.
+- `speech_output.py` — gTTS response-to-MP3 synthesis.
+- `wsgi.py` — WSGI entry point.
+- `templates/index.html` — command console.
+- `static/app.js` — browser speech recognition, API requests, playback, and
+  action status/log.
+- `static/manifest.json` and `static/service-worker.js` — PWA metadata and
+  app-shell caching.
+- `requirements.txt` — Flask, workbook, classifier, and speech dependencies.
 
 ## Separate Android/Kivy companion
 
 An optional native Android app is in [android_app/](./android_app/). It keeps
-this Flask app and its lightweight requirements unchanged. The Kivy screen,
-Android speech-recognition service, overlay permission flow, and Buildozer
-instructions are documented in [android_app/README.md](./android_app/README.md).
-Build and test the APK under Linux or WSL2; Android overlay and microphone
-behavior requires a real Android device or emulator.
+this Flask app and its requirements separate. Build and test the APK under
+Linux or WSL2; Android overlay and microphone behavior requires a real Android
+device or emulator.

@@ -1,57 +1,295 @@
 const micToggle = document.querySelector("#mic-toggle");
 const micIcon = document.querySelector("#mic-icon");
 const micLabel = document.querySelector("#mic-label");
-const statusMessage = document.querySelector("#status");
-const transcription = document.querySelector("#transcription");
-const copyButton = document.querySelector("#copy-button");
-const clearButton = document.querySelector("#clear-button");
-const characterCount = document.querySelector("#character-count");
+const micStatus = document.querySelector("#status");
+const lastCommand = document.querySelector("#last-command");
+const parsedAction = document.querySelector("#parsed-action");
+const parsedTarget = document.querySelector("#parsed-target");
+const parsedDetails = document.querySelector("#parsed-details");
+const actionStatus = document.querySelector("#action-status");
+const actionLink = document.querySelector("#action-link");
+const speechStatus = document.querySelector("#speech-status");
+const responseAudio = document.querySelector("#response-audio");
+const actionLog = document.querySelector("#action-log-list");
+const textCommandForm = document.querySelector("#text-command-form");
+const textCommandInput = document.querySelector("#text-command-input");
 const installButton = document.querySelector("#install-button");
 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+const MAX_LOG_ENTRIES = 12;
+const COMMAND_DEBOUNCE_MS = 700;
+
 let isListening = false;
 let shouldListen = false;
-let baseText = "";
-let finalTranscript = "";
-let interimTranscript = "";
 let lastRecognitionError = "";
 let installPrompt = null;
+let pendingFinalSegments = [];
+let processedFinalIndexes = new Set();
+let commandTimer = null;
+let latestRequestId = 0;
 
-function setStatus(message, isError = false) {
-  statusMessage.textContent = message;
-  statusMessage.classList.toggle("error", isError);
+function setMicStatus(message, isError = false) {
+  micStatus.textContent = message;
+  micStatus.classList.toggle("error", isError);
 }
 
-function updateControls() {
+function setActionStatus(message, isError = false) {
+  actionStatus.textContent = message;
+  actionStatus.classList.toggle("error", isError);
+}
+
+function updateMicControls() {
   micToggle.classList.toggle("recording", isListening);
   micToggle.setAttribute("aria-pressed", String(isListening));
   micIcon.textContent = isListening ? "■" : "🎙";
-  micLabel.textContent = isListening ? "Mic Off" : "Mic On";
-  copyButton.disabled = !transcription.value.trim();
+  micLabel.textContent = isListening ? "Stop listening" : "Start listening";
 }
 
-function joinText(...parts) {
-  return parts.map((part) => part.trim()).filter(Boolean).join(" ");
+function appendLog(message, level = "info") {
+  const entry = document.createElement("li");
+  const time = document.createElement("time");
+  const detail = document.createElement("span");
+
+  time.textContent = new Date().toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+  detail.textContent = message;
+  entry.className = `log-entry log-${level}`;
+  entry.append(time, detail);
+  actionLog.append(entry);
+
+  while (actionLog.children.length > MAX_LOG_ENTRIES) {
+    actionLog.firstElementChild.remove();
+  }
+  actionLog.scrollTop = actionLog.scrollHeight;
 }
 
-function updateTranscription() {
-  transcription.value = joinText(
-    baseText,
-    finalTranscript,
-    interimTranscript
+function actionName(action) {
+  const labels = {
+    search_file: "Search file",
+    mobile_control: "Mobile control",
+    open_app: "Open app",
+    manage_file: "Manage file",
+    send_whatsapp: "WhatsApp message",
+    play_youtube: "Search YouTube",
+    close_app: "Close app",
+    system_control: "System control",
+    greeting_status: "Greeting or status",
+    unrecognized: "Command not recognized",
+  };
+  return labels[action] || "Unknown action";
+}
+
+function actionLinkFor(result) {
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  if (isAndroid && result.android_intent) {
+    return result.android_intent;
+  }
+  return result.url || "";
+}
+
+function showActionLink(result) {
+  const href = actionLinkFor(result);
+  actionLink.hidden = true;
+  actionLink.removeAttribute("href");
+  if (!href) {
+    return;
+  }
+
+  actionLink.href = href;
+  if (result.action === "send_whatsapp") {
+    actionLink.textContent = "Open WhatsApp message helper";
+  } else if (result.action === "open_app") {
+    actionLink.textContent = `Open ${result.app_name}`;
+  } else if (result.action === "play_youtube") {
+    actionLink.textContent = "Open YouTube results";
+  } else {
+    actionLink.textContent = `Open ${result.target} search`;
+  }
+  actionLink.hidden = false;
+}
+
+function executeSupportedAction(result) {
+  if (result.requires_confirmation || typeof result.url !== "string") {
+    return;
+  }
+
+  const url = result.url;
+  if (!url.startsWith("https://")) {
+    setActionStatus("Only HTTPS action links can be opened automatically.", true);
+    return;
+  }
+
+  const status =
+    result.action === "play_youtube"
+      ? "Opening YouTube..."
+      : "Opening requested page...";
+  setActionStatus(status);
+  window.location.assign(url);
+}
+
+function renderCommandResult(result) {
+  const action = actionName(result.action);
+  const target = result.target || "—";
+  const details = [];
+  const entityLabels = {
+    file_name: "File",
+    app_name: "App",
+    folder: "Folder",
+    contact: "Contact",
+    message: "Message",
+    query: "Search",
+    new_name: "New name",
+    action_level: "Level",
+    file_type: "File type",
+    toggle_state: "State"
+  };
+  for (const [name, value] of Object.entries(result.entities || {})) {
+    details.push(`${entityLabels[name] || name}: ${value}`);
+  }
+  if (typeof result.confidence === "number") {
+    details.push(`Confidence: ${Math.round(result.confidence * 100)}%`);
+  }
+  if (result.requires_confirmation) {
+    details.push("Confirmation required");
+  }
+
+  lastCommand.textContent = result.command || "Unclear command";
+  parsedAction.textContent = action;
+  parsedTarget.textContent = `Target device: ${target}`;
+  parsedDetails.textContent = details.join(" · ");
+  setActionStatus(
+    result.status || "Action ready.",
+    result.action === "unrecognized"
   );
-  transcription.dispatchEvent(new Event("input", { bubbles: true }));
+  showActionLink(result);
+  showVoiceResponse(result);
+  appendLog(
+    `${action} · ${target} — ${result.status || "Action ready."}`,
+    result.action === "unrecognized" ? "warning" : "success"
+  );
+  executeSupportedAction(result);
 }
 
-transcription.addEventListener("input", () => {
-  characterCount.textContent = `${transcription.value.length.toLocaleString("ur-PK")} حروف`;
-  copyButton.disabled = !transcription.value.trim();
+function clearVoiceResponse() {
+  responseAudio.pause();
+  responseAudio.removeAttribute("src");
+  responseAudio.load();
+  responseAudio.hidden = true;
+  speechStatus.hidden = true;
+  speechStatus.classList.remove("error");
+  speechStatus.textContent = "";
+}
+
+function showVoiceResponse(result) {
+  if (result.audio_base64) {
+    responseAudio.src = `data:audio/mpeg;base64,${result.audio_base64}`;
+    responseAudio.hidden = false;
+    speechStatus.classList.remove("error");
+    speechStatus.textContent = "Preparing voice response...";
+    speechStatus.hidden = false;
+    responseAudio.play().then(
+      () => {
+        speechStatus.textContent = "Playing the voice response.";
+      },
+      () => {
+        speechStatus.textContent = "Voice response ready. Press Play to listen.";
+      }
+    );
+    return;
+  }
+
+  if (result.audio_error) {
+    speechStatus.textContent = `Voice output unavailable: ${result.audio_error}`;
+    speechStatus.hidden = false;
+    speechStatus.classList.add("error");
+    appendLog(speechStatus.textContent, "warning");
+  }
+}
+
+responseAudio.addEventListener("error", () => {
+  speechStatus.textContent = "The browser could not play the voice response.";
+  speechStatus.hidden = false;
+  speechStatus.classList.add("error");
 });
 
+async function submitCommand(command) {
+  const requestId = ++latestRequestId;
+  clearVoiceResponse();
+  lastCommand.textContent = "Processing command locally...";
+  parsedAction.textContent = "Local classifier";
+  parsedTarget.textContent = "Target device: pending";
+  parsedDetails.textContent = "";
+  actionLink.hidden = true;
+  setActionStatus("Classifying intent and extracting entities locally.");
+  appendLog("Command sent to the local processor.", "pending");
+
+  let failureMessage = "Could not process the command locally.";
+  try {
+    const response = await fetch("/api/command", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      failureMessage = result.error || failureMessage;
+      throw new Error("The request failed.");
+    }
+    if (requestId === latestRequestId) {
+      renderCommandResult(result);
+    }
+  } catch {
+    if (requestId === latestRequestId) {
+      lastCommand.textContent = "Command processing failed.";
+      parsedAction.textContent = "Request error";
+      parsedTarget.textContent = "Target device: local processor";
+      setActionStatus(failureMessage, true);
+      actionLink.hidden = true;
+    }
+    appendLog(failureMessage, "error");
+  }
+}
+
+textCommandForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const command = textCommandInput.value.trim();
+  if (!command) {
+    return;
+  }
+  textCommandInput.value = "";
+  submitCommand(command);
+});
+
+function flushPendingCommand() {
+  if (commandTimer !== null) {
+    window.clearTimeout(commandTimer);
+    commandTimer = null;
+  }
+  const command = pendingFinalSegments.join(" ").trim();
+  pendingFinalSegments = [];
+  if (command) {
+    submitCommand(command);
+  }
+}
+
+function queueFinalizedSpeech(text) {
+  const segment = text.trim();
+  if (!segment) {
+    return;
+  }
+  pendingFinalSegments.push(segment);
+  if (commandTimer !== null) {
+    window.clearTimeout(commandTimer);
+  }
+  commandTimer = window.setTimeout(flushPendingCommand, COMMAND_DEBOUNCE_MS);
+}
+
 if (recognition) {
-  recognition.lang = "ur-PK";
+  recognition.lang = "en-US";
   recognition.continuous = true;
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
@@ -59,36 +297,36 @@ if (recognition) {
   recognition.addEventListener("start", () => {
     isListening = true;
     lastRecognitionError = "";
-    updateControls();
-    setStatus("سن رہے ہیں… اردو میں بولیں۔");
+    processedFinalIndexes = new Set();
+    updateMicControls();
+    setMicStatus("Listening. Speak in English or Roman Urdu.");
   });
 
   recognition.addEventListener("result", (event) => {
-    const results = Array.from(event.results);
-    finalTranscript = results
-      .filter((result) => result.isFinal)
-      .map((result) => result[0].transcript)
-      .join(" ");
-    interimTranscript = results
-      .filter((result) => !result.isFinal)
-      .map((result) => result[0].transcript)
-      .join(" ");
-    updateTranscription();
-    setStatus("سن رہے ہیں… اردو میں بولیں۔");
+    const firstChangedIndex = Number.isInteger(event.resultIndex)
+      ? event.resultIndex
+      : 0;
+    for (let index = firstChangedIndex; index < event.results.length; index += 1) {
+      const result = event.results[index];
+      if (!result.isFinal || processedFinalIndexes.has(index)) {
+        continue;
+      }
+      processedFinalIndexes.add(index);
+      queueFinalizedSpeech(result[0].transcript);
+    }
   });
 
   recognition.addEventListener("error", (event) => {
     const messages = {
-      "not-allowed": "مائیکروفون کی اجازت نہیں ملی۔ براؤزر کی اجازتیں دیکھیں۔",
-      "service-not-allowed": "اس براؤزر میں تقریر کی شناخت کی اجازت نہیں ہے۔",
-      "audio-capture": "مائیکروفون نہیں ملا یا دستیاب نہیں ہے۔",
-      network:
-        "انٹرنیٹ یا تقریر کی شناخت کی سروس دستیاب نہیں۔ کنکشن چیک کریں، پھر Mic On دبائیں۔",
-      "no-speech": "آواز نہیں ملی۔ دوبارہ کوشش کریں۔",
-      "language-not-supported": "اس براؤزر میں اردو تقریر کی شناخت دستیاب نہیں۔"
+      "not-allowed": "Microphone permission was denied.",
+      "service-not-allowed": "Speech recognition is not allowed in this browser.",
+      "audio-capture": "No microphone is available.",
+      network: "The speech-recognition network service is unavailable.",
+      "no-speech": "No speech was detected. Try again.",
+      "language-not-supported": "English speech recognition is not supported."
     };
     lastRecognitionError =
-      messages[event.error] || "تقریر کی شناخت شروع نہیں ہو سکی۔";
+      messages[event.error] || "Speech recognition could not continue.";
     if (
       event.error === "not-allowed" ||
       event.error === "service-not-allowed" ||
@@ -98,14 +336,12 @@ if (recognition) {
     ) {
       shouldListen = false;
     }
-    setStatus(lastRecognitionError, true);
+    setMicStatus(lastRecognitionError, true);
   });
 
   recognition.addEventListener("end", () => {
+    flushPendingCommand();
     isListening = false;
-    interimTranscript = "";
-    transcription.value = joinText(baseText, finalTranscript);
-    transcription.dispatchEvent(new Event("input", { bubbles: true }));
     if (shouldListen) {
       try {
         recognition.start();
@@ -114,24 +350,22 @@ if (recognition) {
         shouldListen = false;
         lastRecognitionError =
           error.name === "InvalidStateError"
-            ? "تقریر کی شناخت پہلے سے چل رہی ہے۔"
-            : "مائیکروفون دوبارہ شروع نہیں ہو سکا۔ براؤزر کی اجازتیں دیکھیں۔";
-        setStatus(lastRecognitionError, true);
+            ? "Speech recognition is already running."
+            : "The microphone could not be restarted.";
+        setMicStatus(lastRecognitionError, true);
       }
     }
-    updateControls();
-    if (!lastRecognitionError) {
-      setStatus(
-        finalTranscript
-          ? "سننا مکمل ہوا۔ متن تبدیل یا نقل کر سکتے ہیں۔"
-          : "سننا بند ہو گیا۔ دوبارہ کوشش کرنے کے لیے Mic On دبائیں۔"
-      );
+    updateMicControls();
+    if (lastRecognitionError) {
+      setMicStatus(lastRecognitionError, true);
+    } else {
+      setMicStatus("Microphone is off. Press the button to listen.");
     }
   });
 } else {
   micToggle.disabled = true;
-  setStatus(
-    "اس براؤزر میں Web Speech API دستیاب نہیں۔ Chrome یا Edge کا تازہ ورژن آزمائیں۔",
+  setMicStatus(
+    "English speech recognition is unavailable in this browser.",
     true
   );
 }
@@ -141,7 +375,7 @@ micToggle.addEventListener("click", () => {
     return;
   }
   if (!window.isSecureContext) {
-    setStatus("مائیکروفون کے لیے HTTPS یا localhost درکار ہے۔", true);
+    setMicStatus("A secure website address is required for the microphone.", true);
     return;
   }
   if (shouldListen) {
@@ -151,48 +385,20 @@ micToggle.addEventListener("click", () => {
   }
 
   shouldListen = true;
-  baseText = transcription.value.trim();
-  finalTranscript = "";
-  interimTranscript = "";
+  processedFinalIndexes = new Set();
   lastRecognitionError = "";
   try {
     recognition.start();
-    setStatus("مائیکروفون شروع ہو رہا ہے…");
+    setMicStatus("Starting microphone...");
   } catch (error) {
     shouldListen = false;
-    setStatus(
+    setMicStatus(
       error.name === "InvalidStateError"
-        ? "تقریر کی شناخت پہلے سے چل رہی ہے۔"
-        : "مائیکروفون شروع نہیں ہو سکا۔ براؤزر کی اجازتیں دیکھیں۔",
+        ? "Speech recognition is already running."
+        : "The microphone could not start.",
       true
     );
   }
-});
-
-copyButton.addEventListener("click", async () => {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(transcription.value);
-    } else {
-      transcription.select();
-      if (!document.execCommand("copy")) {
-        throw new Error("Copy command failed.");
-      }
-      transcription.setSelectionRange(
-        transcription.value.length,
-        transcription.value.length
-      );
-    }
-    setStatus("اردو متن نقل ہو گیا۔");
-  } catch {
-    setStatus("نقل نہیں ہو سکا۔ براؤزر کی کلپ بورڈ اجازت دیکھیں۔", true);
-  }
-});
-
-clearButton.addEventListener("click", () => {
-  transcription.value = "";
-  transcription.dispatchEvent(new Event("input", { bubbles: true }));
-  setStatus("متن صاف کر دیا گیا۔");
 });
 
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -214,9 +420,9 @@ installButton.addEventListener("click", async () => {
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/service-worker.js").catch(() => {
-      setStatus("آف لائن ایپ کی تیاری نہیں ہو سکی۔ دوبارہ لوڈ کریں۔", true);
+      setMicStatus("The offline app could not be prepared. Reload the page.", true);
     });
   });
 }
 
-updateControls();
+updateMicControls();

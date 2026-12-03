@@ -1,59 +1,174 @@
 <!doctype html>
-<html lang="ur" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111a24">
-  <meta name="description" content="اردو آواز کو تحریر میں بدلیں۔">
-  <title>اردو وائس ٹائپنگ</title>
+  <meta name="theme-color" content="#080d0f">
+  <meta name="description" content="Voice and text commands classified locally from a custom training workbook.">
+  <title>NOVA AI | Voice Commands</title>
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
-  <main class="app">
+  <main class="app" id="home">
     <header class="header">
-      <img class="brand-icon" src="{{ url_for('static', filename='icons/icon.svg') }}" alt="" width="44" height="44">
-      <div>
-        <p class="eyebrow">اردو آواز سے تحریر</p>
-        <h1>اردو وائس ٹائپنگ</h1>
+      <span class="menu-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="brand-lockup">
+        <img class="brand-icon" src="{{ url_for('static', filename='icons/icon.svg') }}" alt="" width="44" height="44">
+        <div class="brand-copy">
+          <p class="eyebrow">VOICE COMMANDS · LOCAL INTENT MODEL</p>
+          <h1>NOVA AI</h1>
+          <p class="brand-subtitle">VOICE OR TEXT INPUT · LOCAL PROCESSING</p>
+        </div>
       </div>
+      <span class="header-emblem" aria-hidden="true">✦</span>
     </header>
 
-    <section class="recorder" aria-label="اردو ریکارڈنگ">
-      <button id="mic-toggle" class="record-button" type="button" aria-pressed="false">
-        <span id="mic-icon" aria-hidden="true">🎙</span>
-        <span id="mic-label">Mic On</span>
-      </button>
-      <p id="status" class="status" role="status" aria-live="polite">مائیکروفون شروع کرنے کے لیے بٹن دبائیں۔</p>
+    <section class="recorder" id="voice-panel" aria-label="Voice recording">
+      <nav class="quick-actions" aria-label="Command console navigation">
+        <a class="quick-action action-cyan" href="#last-command">
+          <span class="action-icon" aria-hidden="true">◉</span>
+          <span>LAST COMMAND</span>
+        </a>
+        <a class="quick-action action-amber" href="#parsed-action">
+          <span class="action-icon" aria-hidden="true">⌘</span>
+          <span>PARSED ACTION</span>
+        </a>
+        <a class="quick-action action-white" href="#action-log">
+          <span class="action-icon" aria-hidden="true">⧉</span>
+          <span>ACTION LOG</span>
+        </a>
+        <a class="quick-action action-mint" href="#mic-toggle">
+          <span class="action-icon" aria-hidden="true">🎙</span>
+          <span>MICROPHONE</span>
+        </a>
+      </nav>
+
+      <div class="voice-column">
+        <div class="orb-stage" aria-hidden="true">
+          <span class="orb-ring orb-ring-outer"></span>
+          <span class="orb-ring orb-ring-inner"></span>
+          <span class="orb-particle particle-one"></span>
+          <span class="orb-particle particle-two"></span>
+          <span class="orb-particle particle-three"></span>
+          <span class="orb-particle particle-four"></span>
+          <span class="orb-particle particle-five"></span>
+          <span class="orb-particle particle-six"></span>
+          <span class="orb-particle particle-seven"></span>
+          <span class="orb-particle particle-eight"></span>
+          <span class="orb-particle particle-nine"></span>
+        </div>
+        <button id="mic-toggle" class="record-button" type="button" aria-pressed="false">
+          <span id="mic-icon" aria-hidden="true">🎙</span>
+          <span id="mic-label">Start listening</span>
+        </button>
+        <div class="system-card">
+          <div class="system-card-heading">
+            <p class="system-title">SYSTEM STATUS</p>
+            <span class="system-light" aria-hidden="true"></span>
+          </div>
+          <p id="status" class="status" role="status" aria-live="polite">Press the button to start the microphone.</p>
+        </div>
+      </div>
     </section>
 
-    <section class="text-panel" aria-labelledby="text-heading">
+    <section class="text-panel command-console" id="command-console" aria-labelledby="console-heading">
       <div class="text-heading-row">
-        <h2 id="text-heading">آپ کا متن</h2>
-        <span id="character-count" class="count">۰ حروف</span>
+        <div>
+          <p class="panel-kicker">CUSTOM INTENT + ENTITY CLASSIFIER</p>
+          <h2 id="console-heading">COMMAND EXECUTION CONSOLE</h2>
+        </div>
+        <span class="count">LOCAL NLU</span>
       </div>
-      <textarea
-        id="transcription"
-        lang="ur"
-        dir="rtl"
-        placeholder="آپ کی اردو تحریر یہاں ظاہر ہوگی…"
-        spellcheck="true"
-        aria-label="قابلِ ترمیم اردو متن"
-      ></textarea>
-      <div class="text-actions">
-        <button id="copy-button" class="copy-button" type="button" disabled>Copy Text</button>
-        <button id="clear-button" class="clear-button" type="button">Clear Text</button>
+
+      <div class="command-summary">
+        <article class="command-card">
+          <p class="card-label">LAST COMMAND</p>
+          <p id="last-command" class="command-value" dir="ltr">Waiting for a voice command.</p>
+        </article>
+        <article class="command-card parsed-card">
+          <p class="card-label">PARSED ACTION &amp; TARGET</p>
+          <p id="parsed-action" class="parsed-action">Waiting for command</p>
+          <p id="parsed-target" class="parsed-target">Target: —</p>
+          <p id="parsed-details" class="parsed-details"></p>
+        </article>
       </div>
+
+      <form id="text-command-form" class="text-command-form" aria-label="Type a command">
+        <label for="text-command-input">TYPE AN ENGLISH OR ROMAN URDU COMMAND</label>
+        <div class="text-command-row">
+          <input
+            id="text-command-input"
+            name="command"
+            type="text"
+            maxlength="1000"
+            placeholder="e.g. What is 2 + 2?"
+            autocomplete="off"
+            enterkeyhint="send"
+            required
+          >
+          <button id="send-command-button" type="submit">Send</button>
+        </div>
+      </form>
+
+      <section class="action-status-card" aria-labelledby="action-status-heading">
+        <div class="system-card-heading">
+          <h3 id="action-status-heading" class="system-title">ACTION STATUS</h3>
+          <span class="system-light" aria-hidden="true"></span>
+        </div>
+        <p id="action-status" class="action-status" role="status" aria-live="polite">
+          Commands are classified locally from the configured training workbook.
+        </p>
+        <p id="speech-status" class="speech-status" role="status" aria-live="polite" hidden></p>
+        <audio
+          id="response-audio"
+          class="response-audio"
+          controls
+          preload="none"
+          aria-label="Voice response playback"
+          hidden
+        ></audio>
+        <a
+          id="action-link"
+          class="action-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >Open action</a>
+      </section>
+
+      <section class="log-panel" id="action-log" aria-labelledby="log-heading">
+        <h3 id="log-heading" class="system-title">ACTION LOG</h3>
+        <ol id="action-log-list" class="action-log-list" aria-live="polite">
+          <li><time>—</time><span>Console ready; no command received.</span></li>
+        </ol>
+      </section>
     </section>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <a class="bottom-link active" href="#home">
+        <span class="bottom-icon" aria-hidden="true">⌂</span>
+        <span>Home</span>
+      </a>
+      <a class="bottom-link" href="#command-console">
+        <span class="bottom-icon" aria-hidden="true">⌘</span>
+        <span>Commands</span>
+      </a>
+      <a class="bottom-link" href="#action-log">
+        <span class="bottom-icon" aria-hidden="true">▤</span>
+        <span>Log</span>
+      </a>
+    </nav>
 
     <button id="install-button" class="install-button" type="button" hidden>
-      ہوم اسکرین پر انسٹال کریں
+      Install to Home Screen
     </button>
 
     <footer>
-      تقریر کی شناخت براؤزر کے ذریعے ہوتی ہے۔ انٹرنیٹ اور مائیکروفون کی اجازت درکار ہو سکتی ہے۔
+      Speech recognition runs in the browser and may require internet access and microphone permission.
     </footer>
   </main>
 </body>

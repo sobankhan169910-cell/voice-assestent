@@ -1,16 +1,16 @@
 {
   "id": "/",
-  "name": "اردو وائس ٹائپنگ",
-  "short_name": "اردو ٹائپنگ",
-  "description": "اردو آواز کو تحریر میں بدلیں۔",
-  "lang": "ur",
-  "dir": "rtl",
+  "name": "NOVA AI Voice Commands",
+  "short_name": "NOVA AI",
+  "description": "English or Roman Urdu commands classified locally with spoken status output.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#101821",
-  "theme_color": "#111a24",
+  "background_color": "#070b0d",
+  "theme_color": "#080d0f",
   "icons": [
     {
       "src": "/static/icons/icon-192.png",
